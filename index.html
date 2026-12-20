@@ -260,7 +260,7 @@ svg .hzp:hover{filter:brightness(1.06)}
 .calc .wide{grid-column:1/-1}
 .wt .katex{text-transform:none;letter-spacing:0}
 .sim .plot svg{display:block;max-width:680px;margin:0 auto}
-.katex-display>.katex{white-space:normal}.katex-display .base{margin:.14em 0}
+.katex-display>.katex{white-space:normal}.katex .mg{display:inline-block;white-space:nowrap}.katex-display .base{margin:.14em 0}
 .mx-scroll{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
 .katex,.tw,.mx-scroll,.sx{position:relative}
 table.num td,table.num th{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -291,7 +291,7 @@ tr.neg td.v{color:var(--bad)}
 .step{border-left:3px solid var(--pale);padding:2px 0 2px 10px;margin:.6em 0}.step>b:first-child{color:var(--navy)}
 .inti{background:linear-gradient(135deg,#FBFAE0,#fff);border:1.5px solid #E3E19A;border-left:5px solid var(--yellow);border-radius:12px;padding:10px 14px;margin:6px 0 12px}.inti .ih{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}.inti .i1{font-size:1.04rem;font-weight:600;color:var(--navy);margin:.3em 0 .5em}.inti .g3{margin:.3em 0 0;grid-template-columns:1fr;gap:6px}.widget.nosim>svg{max-width:640px;margin:0 auto;display:block}.inti .g3>div{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:.88rem}.inti .g3 b{display:block;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--blue1);margin-bottom:2px}
 .ilu{float:right;width:min(330px,42%);margin:2px 0 8px 14px}.ilu img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}.ilu figcaption{font-size:.76rem;color:var(--muted);line-height:1.35;margin-top:4px}.inti::after{content:"";display:block;clear:both}.ilu.big{position:fixed;inset:0;width:auto;margin:0;z-index:400;background:rgba(20,30,60,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.ilu.big img{max-width:min(1000px,96vw);max-height:80vh;width:auto;cursor:zoom-out}.ilu.big figcaption{color:#fff;font-size:.95rem;max-width:800px;text-align:center}
-@media (max-width:640px){.ilu{float:none;width:100%;margin:6px 0}}
+@media (max-width:640px){.ilu{float:none;width:100%;margin:6px 0}.inti{padding:9px 10px}.inti .i1{font-size:.98rem}.top .sub{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.top .sub.full{display:block}}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;color:var(--muted);margin:4px 0}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:3px;margin-right:4px}
 </style>
@@ -516,7 +516,7 @@ tr.neg td.v{color:var(--bad)}
 
 <details class="topic" id="t3-konsep"><summary><h3>Cara kerja KNN</h3><span class="badge">Konsep</span></summary><div class="body">
 <div class="g3"><div class="box"><h4>Instance-based</h4>Tidak ada hipotesis; simpan semua data latih.</div><div class="box"><h4>Lazy learner</h4>Kerja baru dilakukan saat ada data uji, jadi biaya prediksi tinggi.</div><div class="box"><h4>Prediksi</h4>Ukur jarak query ke <b>semua</b> data latih, ambil k terdekat, kelas = mayoritas.</div></div>
-<div class="fml">$$\text{Minkowski: } D=\Big(\sum_{i=1}^{n}|p_i-q_i|^p\Big)^{1/p},\quad \text{Manhattan } (p=1): \sum|p_i-q_i|,\quad \text{Euclidean } (p=2): \sqrt{\sum(p_i-q_i)^2}$$</div>
+<div class="fml">$$\text{Minkowski: } D=\left(\sum_{i=1}^{n}|p_i-q_i|^p\right)^{1/p}$$$$\text{Manhattan } (p=1): D=\sum|p_i-q_i|$$$$\text{Euclidean } (p=2): D=\sqrt{\sum(p_i-q_i)^2}$$</div>
 <p>Untuk atribut <b>kategorikal</b> (slide 09 hlm 7 dan 9): jarak = banyaknya atribut yang nilainya berbeda (0 jika sama, 1 jika beda), disebut juga jarak Hamming / overlap.</p>
 <div class="g2"><div class="box g"><h4>Kelebihan</h4>Aproksimasi bisa sederhana walau fungsi target kompleks (keputusan lokal).</div><div class="box r"><h4>Kekurangan</h4>Biaya klasifikasi tinggi; semua fitur dipakai padahal target mungkin hanya bergantung pada sedikit fitur.</div></div>
 </div></details>
@@ -1207,17 +1207,42 @@ C3 8 9 3</textarea></label><label>Hitung untuk titik<input type="text" name="p" 
   };
 
   /* ---------- rumus panjang: perkecil sampai muat, kalau masih lebar bisa digeser ---------- */
+  /* rumus display: boleh patah baris hanya setelah relasi (=, ⇒, ←) atau jeda \quad, bukan di tengah kurung */
+  function mgroup(k) {
+    var html = k.querySelector('.katex-html'); if (!html) return;
+    var big = function (c) { return c.classList.contains('mspace') && parseFloat(c.style.marginRight) >= 0.9; };
+    $$('.katex-html>.base', k).forEach(function (b) {
+      var kids = [].slice.call(b.children), strut = kids[0] && kids[0].classList.contains('strut') ? kids[0] : null, cur = b;
+      kids.forEach(function (c, i) {
+        if (cur !== b) cur.appendChild(c);
+        if (big(c) && i < kids.length - 1) { var nb = document.createElement('span'); nb.className = 'base'; if (strut) nb.appendChild(strut.cloneNode(true)); cur.parentNode.insertBefore(nb, cur.nextSibling); cur = nb; }
+      });
+    });
+    var good = function (b) { for (var ch = b.children, i = ch.length - 1; i >= 0; i--) { var c = ch[i]; if (c.classList.contains('mspace')) { if (big(c)) return true; continue; } if (c.classList.contains('strut')) return false; return /\b(mrel|mpunct)\b/.test(c.className); } return false; };
+    var g = null;
+    $$('.katex-html>.base', k).forEach(function (b) {
+      if (!g) { g = document.createElement('span'); g.className = 'mg'; html.insertBefore(g, b); }
+      g.appendChild(b); if (good(b)) g = null;
+    });
+  }
   T.fitMath = function (root) {
     $$('.katex', root).forEach(function (k) {
       if (k.closest('table,.tip')) return;
       var disp = k.parentElement && k.parentElement.classList.contains('katex-display') ? k.parentElement : null, host = disp || k;
-      k.style.fontSize = ''; host.classList.remove('mx-scroll');
+      if (disp && !k.dataset.mg) { mgroup(k); k.dataset.mg = '1'; }
+      k.style.fontSize = ''; k.style.whiteSpace = ''; host.classList.toggle('mx-scroll', false);
       var box = host.parentElement; while (box && !box.clientWidth) box = box.parentElement;
       if (!box || !k.getClientRects().length) return;
-      var cs = getComputedStyle(box), avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), w = 0;
-      $$('.katex-html>.base', k).forEach(function (b) { w = Math.max(w, b.getBoundingClientRect().width); });
-      if (!avail || w <= avail + 1) return;
-      var r = (avail - 2) / w, fs = parseFloat(getComputedStyle(k).fontSize);
+      var cs = getComputedStyle(box), avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), w = 0, tot = 0;
+      $$(disp ? '.katex-html>.mg' : '.katex-html>.base', k).forEach(function (b) { var x = b.getBoundingClientRect().width; w = Math.max(w, x); tot += x; });
+      if (!avail) return;
+      var fs = parseFloat(getComputedStyle(k).fontSize);
+      if (disp) {
+        if (tot <= avail + 1) return;
+        if ((avail - 2) / tot >= 0.8) { k.style.whiteSpace = 'nowrap'; k.style.fontSize = (fs * (avail - 2) / tot).toFixed(2) + 'px'; return; }
+      }
+      if (w <= avail + 1) return;
+      var r = (avail - 2) / w;
       k.style.fontSize = (fs * Math.max(r, 0.68)).toFixed(2) + 'px';
       if (r < 0.68) host.classList.add('mx-scroll');
     });
@@ -1229,9 +1254,9 @@ C3 8 9 3</textarea></label><label>Hitung untuk titik<input type="text" name="p" 
     $$('.tw,.sx').forEach(function (w) { if (w.clientWidth) w.classList.toggle('ov', w.scrollWidth > w.clientWidth + 2); });
     if (!window.matchMedia('(max-width:640px)').matches) return;
     $$('svg[viewBox]').forEach(function (s) {
-      if (s.dataset.mfit || s.closest('button,.tip,nav')) return; var vb = s.viewBox.baseVal, p = s.parentElement;
+      if (s.dataset.mfit || s.closest('button,.tip,nav,.katex')) return; var vb = s.viewBox.baseVal, p = s.parentElement;
       if (!vb || vb.width < 380 || !p || !p.clientWidth) return; s.dataset.mfit = '1';
-      if (p.clientWidth < vb.width * 0.8) { s.style.minWidth = Math.round(vb.width * 0.9) + 'px'; s.style.maxWidth = 'none'; if (p.children.length > 1) { var bx = document.createElement('div'); bx.className = 'sx'; p.insertBefore(bx, s); bx.appendChild(s); } else p.classList.add('sx'); }
+      if (p.clientWidth < vb.width * 0.68) { s.style.minWidth = Math.round(vb.width * 0.72) + 'px'; s.style.maxWidth = 'none'; if (p.children.length > 1) { var bx = document.createElement('div'); bx.className = 'sx'; p.insertBefore(bx, s); bx.appendChild(s); } else p.classList.add('sx'); }
     });
   };
 
@@ -1754,7 +1779,9 @@ window.addEventListener('DOMContentLoaded', function () {
   setTimeout(T.fit, 100);
 });
 })();
+
+(function(){var s=document.querySelector(".top .sub");if(s)s.addEventListener("click",function(){s.classList.toggle("full")});})();
 </script>
-<script>window.BUILD_V="20261220171746";</script>
+<script>window.BUILD_V="20261220213334";</script>
 </body>
 </html>
